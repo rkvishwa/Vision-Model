@@ -9,8 +9,8 @@ mnist = fetch_openml('mnist_784', version=1, as_frame=False, parser='liac-arff')
 X_all = (mnist.data / 255.0).tolist()
 Y_all = [int(y) for y in mnist.target]
 
-X_train, Y_train = X_all[:5000], Y_all[:5000]
-X_test, Y_test = X_all[5000:6000], Y_all[5000:6000]
+X_train, Y_train = X_all[:20000], Y_all[:20000]
+X_test, Y_test = X_all[20000:22000], Y_all[20000:22000]
 
 def one_hot(digit):
     vec = [0.0] * 10
@@ -19,13 +19,14 @@ def one_hot(digit):
 
 Y_train_oh = [one_hot(y) for y in Y_train]
 
-model = MLP(784, [16, 16, 10])
+model = MLP(784, [32, 32, 10])
 print(f"Total parameters: {len(model.parameters())}")
 
 batch_size = 25
 epochs = 12
 start_lr = 0.05
 end_lr = 0.01
+best_acc = 0.0
 
 for epoch in range(epochs):
     progress = epoch / max(1, epochs - 1)
@@ -71,9 +72,12 @@ for epoch in range(epochs):
             
     accuracy = (correct / len(X_test)) * 100
     print(f"Epoch {epoch + 1}/{epochs} | Avg loss: {total_loss/num_batches:.4f} | Test accuracy: {accuracy:.1f}%")
+    
+    if accuracy > best_acc:
+        best_acc = accuracy
+        with open("mnist_weights.json", "w") as f:
+            json.dump([p.data for p in model.parameters()], f)
+        print(f"New best model saved ({accuracy:.1f}%)")
         
-        
-with open("mnist_weights.json", "w") as f:
-    json.dump([p.data for p in model.parameters()], f)
     
 print("Saved trained weights to mnist_weights.json")
